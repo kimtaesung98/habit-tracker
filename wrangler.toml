@@ -1,0 +1,15 @@
+# Cloudflare Workers 설정 (정적 앱 + API + D1)
+name = "habit-tracker"                  # ← 지금 쓰는 Worker 이름 (주소: habit-tracker.<계정>.workers.dev)
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]           # /api 만 Worker 코드로, 나머지는 정적 파일이 바로 응답
+
+[[d1_databases]]
+binding = "DB"
+database_name = "habit-tracker-db"
+database_id = "여기에-기존-database_id-붙여넣기"   # ← 지난번 wrangler.toml 에 넣었던 값 그대로

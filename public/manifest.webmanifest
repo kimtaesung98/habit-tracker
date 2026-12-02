@@ -1,0 +1,23 @@
+{
+  "name": "습관 트래커",
+  "short_name": "습관",
+  "description": "오프라인에서 동작하는 습관·일정 트래커",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ko",
+  "background_color": "#f6f5f2",
+  "theme_color": "#2f7d5b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "오늘 습관 체크", "url": "./?tab=habits", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "달력·일정", "url": "./?tab=calendar", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "도전", "url": "./?tab=challenge", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "habit-tracker-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:init:local": "wrangler d1 execute habit-tracker-db --local --file=schema.sql",
+    "db:init": "wrangler d1 execute habit-tracker-db --remote --file=schema.sql",
+    "db:migrate:admin": "wrangler d1 execute habit-tracker-db --remote --file=migrations/0002_admin.sql",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

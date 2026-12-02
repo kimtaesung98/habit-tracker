@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>습관 트래커 관리자</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1f2328; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2f7d5b; --accent-soft: #d8eee3; --danger: #c0392b; --warn-bg: #fff4d6; --warn-line: #f0d68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151618; --card: #1e2023; --text: #e8e8e8; --muted: #9aa0a6; --line: #2e3136;
+      --accent: #4fb488; --accent-soft: #1f3a2e; --danger: #e5675a; --warn-bg: #3a3220; --warn-line: #5c4d24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; }
+  h1 small { font-size: 13px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; vertical-align: 3px; margin-left: 6px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  button, select, input { font: inherit; font-size: 14px; }
+  button { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; white-space: nowrap; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.danger { color: var(--danger); border-color: var(--danger); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input, select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+  .gate { text-align: center; padding: 40px 16px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--card); }
+  .tile .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .k { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; }
+  .chart .grid-l { stroke: var(--line); }
+  .chart .axis-t { fill: var(--muted); font-size: 11px; }
+  .chart .b { fill: var(--accent); }
+  .chart .hit { fill: transparent; }
+  .chart .hl { stroke: var(--muted); opacity: 0; }
+  .chart .hl.show { opacity: 1; }
+  .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -100%); margin-top: -6px; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters input { flex: 1; min-width: 180px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td.email { word-break: break-all; font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .acts button { padding: 5px 9px; font-size: 12px; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); margin-left: 4px; font-weight: 600; vertical-align: 1px; }
+  .badge.admin { color: var(--accent); border-color: var(--accent); }
+  .badge.sus { color: var(--danger); border-color: var(--danger); }
+  .badge.me { color: var(--muted); }
+  tr.suspended td.email { color: var(--muted); text-decoration: line-through; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; }
+  .log { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  .log li { padding: 7px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; flex-wrap: wrap; }
+  .log li:last-child { border-bottom: none; }
+  .log time { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 120px; }
+  .note { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+
+  @media (max-width: 720px) {
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+    td { border: none; padding: 3px 0; }
+    td.num::before { content: attr(data-l) " · "; }
+    .acts { justify-content: flex-start; margin-top: 6px; }
+  }
+
+  #toasts { position: fixed; right: 16px; bottom: 16px; left: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 10; pointer-events: none; }
+  .toast { pointer-events: auto; max-width: 360px; width: 100%; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 14px; }
+  .toast.err { border-left-color: var(--danger); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>습관 트래커 <small>관리자</small></h1>
+    <span class="muted"><span id="me"></span> · <a href="./">앱으로 돌아가기</a></span>
+  </header>
+
+  <div id="gate" class="card gate"><p class="muted">관리자 권한을 확인하는 중…</p></div>
+
+  <div id="app" hidden>
+    <div class="note">개인정보 보호를 위해 사용자의 습관·일정 <b>내용</b>은 보여주지 않고 개수와 크기만 표시해요. 모든 관리 작업은 아래 기록에 남아요.</div>
+
+    <section class="card">
+      <h2>현황</h2>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="card">
+      <h2 id="chartTitle">최근 30일 가입</h2>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <section class="card">
+      <h2>사용자</h2>
+      <div class="filters">
+        <input type="search" id="q" placeholder="이메일 검색" aria-label="이메일 검색">
+        <select id="status" aria-label="상태">
+          <option value="all">전체</option><option value="active">정상</option>
+          <option value="suspended">정지됨</option><option value="admin">관리자</option>
+        </select>
+        <select id="sort" aria-label="정렬">
+          <option value="joined">최근 가입순</option><option value="login">최근 로그인순</option>
+        </select>
+      </div>
+      <p class="muted" id="count" style="margin:0 0 6px"></p>
+      <table>
+        <thead><tr><th>이메일</th><th>가입</th><th>최근 로그인</th><th>동기화 기록</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="pager"><button id="prev">이전</button><span class="muted" id="pageInfo"></span><button id="next">다음</button></div>
+    </section>
+
+    <section class="card">
+      <h2>관리 작업 기록</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let me = null, page = 1, pages = 1;
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api' + path, {
+    method, credentials: 'same-origin', cache: 'no-store',
+    headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined,
+  });
+  const ct = r.headers.get('Content-Type') || '';
+  if (!ct.includes('application/json')) throw new Error('no_api');
+  const data = await r.json();
+  if (!r.ok) { const e = new Error(data.message || '요청 실패'); e.status = r.status; throw e; }
+  return data;
+}
+function toast(msg, err) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (err ? ' err' : '');
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 5000);
+}
+const pad = n => String(n).padStart(2, '0');
+function fmt(t, withTime = true) {
+  if (!t) return '—';
+  const d = new Date(t);
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}` + (withTime ? ` ${pad(d.getHours())}:${pad(d.getMinutes())}` : '');
+}
+function ago(t) {
+  if (!t) return '없음';
+  const s = (Date.now() - t) / 1000;
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}분 전`;
+  if (s < 86400) return `${Math.round(s / 3600)}시간 전`;
+  if (s < 86400 * 30) return `${Math.round(s / 86400)}일 전`;
+  return fmt(t, false);
+}
+const kb = b => b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB';
+
+function gate(html) { $('gate').innerHTML = html; $('gate').hidden = false; $('app').hidden = true; }
+
+async function init() {
+  try {
+    const r = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+    if (!(r.headers.get('Content-Type') || '').includes('application/json')) throw new Error('no_api');
+    const d = await r.json();
+    if (!d.user) return gate('<p>로그인이 필요해요.</p><p class="muted">앱의 <b>설정 → 계정</b>에서 관리자 계정으로 로그인한 뒤 다시 열어 주세요.</p><p><a href="./?tab=settings">앱에서 로그인하기</a></p>');
+    me = d.user;
+    $('me').textContent = me.email;
+    if (me.role !== 'admin') return gate('<p>관리자 권한이 없는 계정이에요.</p><p class="muted">운영자가 D1 콘솔에서 이 계정을 관리자로 지정해야 해요.</p>');
+  } catch (e) {
+    return gate('<p>관리자 서버에 연결할 수 없어요.</p><p class="muted">인터넷 연결을 확인하거나, 배포된 https 주소에서 열어 주세요.</p>');
+  }
+  $('gate').hidden = true; $('app').hidden = false;
+  await Promise.all([loadStats(), loadUsers(), loadLog()]);
+}
+
+async function loadStats() {
+  const s = await api('/admin/stats');
+  const tiles = [
+    [s.total, '전체 가입자'], [s.new_today, '오늘 신규'], [s.new_7d, '최근 7일 신규'],
+    [s.active_7d, '7일 내 로그인'], [s.active_30d, '30일 내 로그인'], [s.suspended, '정지된 계정'],
+    [s.users_with_data, `동기화 사용자 · ${kb(s.data_bytes)}`], [s.admins, '관리자'],
+  ];
+  $('tiles').innerHTML = tiles.map(([v, k]) => `<div class="tile"><div class="v">${Number(v).toLocaleString()}</div><div class="k"></div></div>`).join('');
+  [...$('tiles').querySelectorAll('.k')].forEach((el, i) => el.textContent = tiles[i][1]);
+  drawChart(s.daily);
+}
+
+function drawChart(daily) {
+  const box = $('chart');
+  const sum = daily.reduce((a, d) => a + d.n, 0);
+  $('chartTitle').textContent = `최근 30일 가입 · 합계 ${sum}명`;
+  const W = Math.max(300, box.clientWidth || 600), H = 150, L = 30, R = 4, T = 8, B = 22;
+  const pw = W - L - R, ph = H - T - B, slot = pw / daily.length, bw = Math.max(2, Math.min(18, slot - 2));
+  const max = Math.max(1, ...daily.map(d => d.n));
+  const step = max <= 4 ? 1 : Math.ceil(max / 4);
+  const top = Math.ceil(max / step) * step;
+  const y = v => T + ph * (1 - v / top);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="최근 30일 일별 가입 수, 합계 ${sum}명">`;
+  for (let v = 0; v <= top; v += step) svg += `<line class="grid-l" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis-t" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  daily.forEach((d, i) => {
+    const cx = L + slot * i + slot / 2;
+    if (d.n) {
+      const h = ph * d.n / top, r = Math.min(4, bw / 2, h), x0 = cx - bw / 2, x1 = cx + bw / 2, t = y(d.n);
+      svg += `<path class="b" d="M${x0},${y(0)} V${t + r} Q${x0},${t} ${x0 + r},${t} H${x1 - r} Q${x1},${t} ${x1},${t + r} V${y(0)} Z"/>`;
+    }
+    svg += `<rect class="hit" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${ph}"/>`;
+    if ((daily.length - 1 - i) % 7 === 0) {
+      const last = i === daily.length - 1;
+      svg += `<text class="axis-t" x="${last ? W - R : cx}" y="${H - 6}" text-anchor="${last ? 'end' : 'middle'}">${+d.date.slice(5, 7)}/${+d.date.slice(8)}</text>`;
+    }
+  });
+  svg += `<line class="hl" id="hl" x1="0" x2="0" y1="${T}" y2="${y(0)}"/></svg><div class="tip" id="tip" hidden></div>`;
+  box.innerHTML = svg;
+  box.onmousemove = e => {
+    const hit = e.target.closest && e.target.closest('.hit');
+    if (!hit) { $('tip').hidden = true; $('hl').classList.remove('show'); return; }
+    const i = +hit.dataset.i, d = daily[i], cx = L + slot * i + slot / 2, k = box.clientWidth / W;
+    $('hl').setAttribute('x1', cx); $('hl').setAttribute('x2', cx); $('hl').classList.add('show');
+    const tip = $('tip'); tip.hidden = false;
+    tip.textContent = `${+d.date.slice(5, 7)}월 ${+d.date.slice(8)}일 · ${d.n}명`;
+    tip.style.left = Math.min(Math.max(cx * k, 60), box.clientWidth - 60) + 'px';
+    tip.style.top = y(d.n) * k + 'px';
+  };
+  box.onmouseleave = () => { $('tip').hidden = true; $('hl').classList.remove('show'); };
+  window.__daily = daily;
+}
+
+async function loadUsers() {
+  const p = new URLSearchParams({ q: $('q').value.trim(), status: $('status').value, sort: $('sort').value, page });
+  const d = await api('/admin/users?' + p);
+  page = d.page; pages = d.pages;
+  $('count').textContent = `${d.total.toLocaleString()}명`;
+  $('pageInfo').textContent = `${page} / ${pages}`;
+  $('prev').disabled = page <= 1; $('next').disabled = page >= pages;
+  const tb = $('rows');
+  tb.innerHTML = d.users.length ? '' : '<tr><td colspan="5" class="muted">조건에 맞는 사용자가 없어요.</td></tr>';
+  for (const u of d.users) {
+    const self = u.id === me.id, sus = !!u.disabled_at, admin = u.role === 'admin';
+    const tr = document.createElement('tr');
+    if (sus) tr.className = 'suspended';
+    tr.innerHTML = `
+      <td class="email"><span class="e"></span>${admin ? '<span class="badge admin">관리자</span>' : ''}${sus ? '<span class="badge sus">정지됨</span>' : ''}${self ? '<span class="badge me">나</span>' : ''}</td>
+      <td class="num" data-l="가입">${fmt(u.created_at, false)}</td>
+      <td class="num" data-l="최근 로그인">${ago(u.last_login)}</td>
+      <td class="num" data-l="기록">${u.data_version ? `습관 ${u.habits ?? 0} · 일정 ${u.events ?? 0} · ${kb(u.data_bytes)}` : '동기화 없음'}</td>
+      <td><div class="acts">
+        <button data-act="${sus ? 'unsuspend' : 'suspend'}" ${self ? 'disabled' : ''}>${sus ? '정지 해제' : '정지'}</button>
+        <button data-act="${admin ? 'remove_admin' : 'make_admin'}" ${self ? 'disabled' : ''}>${admin ? '관리자 해제' : '관리자 지정'}</button>
+        <button data-act="delete" class="danger" ${self ? 'disabled' : ''}>삭제</button>
+      </div></td>`;
+    tr.querySelector('.e').textContent = u.email;
+    tr.dataset.id = u.id; tr.dataset.email = u.email;
+    tb.appendChild(tr);
+  }
+}
+
+const ACT_LABEL = { suspend: '정지', unsuspend: '정지 해제', make_admin: '관리자 지정', remove_admin: '관리자 해제', delete: '삭제' };
+async function loadLog() {
+  const { log } = await api('/admin/log');
+  const ul = $('log');
+  ul.innerHTML = log.length ? '' : '<li class="muted">아직 기록이 없어요.</li>';
+  for (const l of log) {
+    const li = document.createElement('li');
+    li.innerHTML = '<time></time><b></b><span></span>';
+    li.querySelector('time').textContent = fmt(l.at);
+    li.querySelector('b').textContent = ACT_LABEL[l.action] || l.action;
+    li.querySelector('span').textContent = `${l.target_email || '-'} (처리: ${l.admin_email})`;
+    ul.appendChild(li);
+  }
+}
+
+$('rows').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const tr = b.closest('tr'), act = b.dataset.act, email = tr.dataset.email;
+  const msg = {
+    suspend: `${email} 계정을 정지할까요?\n바로 로그아웃되고 다시 로그인할 수 없어요.`,
+    unsuspend: `${email} 계정의 정지를 해제할까요?`,
+    make_admin: `${email} 계정을 관리자로 지정할까요?\n모든 사용자 관리 권한이 생겨요.`,
+    remove_admin: `${email} 계정의 관리자 권한을 해제할까요?`,
+    delete: `${email} 계정과 동기화 기록을 영구 삭제할까요?\n되돌릴 수 없어요.`,
+  }[act];
+  if (!confirm(msg)) return;
+  b.disabled = true;
+  try {
+    if (act === 'delete') await api('/admin/users/' + encodeURIComponent(tr.dataset.id), 'DELETE');
+    else await api('/admin/users/' + encodeURIComponent(tr.dataset.id), 'PATCH', { action: act });
+    toast(`${email}: ${ACT_LABEL[act]} 완료`);
+    await Promise.all([loadStats(), loadUsers(), loadLog()]);
+  } catch (err) {
+    toast(err.message || '처리하지 못했어요.', true);
+    if (err.status === 401 || err.status === 403) init();
+    b.disabled = false;
+  }
+});
+let qTimer;
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => { page = 1; loadUsers().catch(e => toast(e.message, true)); }, 300); });
+$('status').onchange = $('sort').onchange = () => { page = 1; loadUsers().catch(e => toast(e.message, true)); };
+$('prev').onclick = () => { page--; loadUsers(); };
+$('next').onclick = () => { page++; loadUsers(); };
+let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => window.__daily && drawChart(window.__daily), 150); });
+
+init();
+</script>
+</body>
+</html>
